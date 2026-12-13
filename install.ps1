@@ -46,10 +46,14 @@ Invoke-WebRequest $asset.browser_download_url -OutFile $zip -UseBasicParsing
 # Check the download against the checksums published with the release.
 $sums = $release.assets | Where-Object { $_.name -eq 'SHA256SUMS.txt' } | Select-Object -First 1
 if ($sums) {
-    $expected = ((Invoke-WebRequest $sums.browser_download_url -UseBasicParsing).Content -split "`n" |
-        Where-Object { $_ -match [regex]::Escape($asset.name) } | Select-Object -First 1) -replace '\s.*$', ''
+    # Download to a file: release assets are served as octet-stream, so .Content would be bytes.
+    $sumsFile = "$zip.sha256sums"
+    Invoke-WebRequest $sums.browser_download_url -OutFile $sumsFile -UseBasicParsing
+    $line = Get-Content $sumsFile | Where-Object { $_ -match "\s\*?$([regex]::Escape($asset.name))\s*$" } | Select-Object -First 1
+    Remove-Item $sumsFile
+    $expected = if ($line) { ($line.Trim() -split '\s+')[0] } else { '' }
     $actual = (Get-FileHash $zip -Algorithm SHA256).Hash
-    if (-not $expected -or $actual -ne $expected.Trim()) {
+    if (-not $expected -or $actual -ne $expected) {
         Remove-Item $zip
         throw "Checksum mismatch for $($asset.name). The download may be corrupted; please try again."
     }

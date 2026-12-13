@@ -209,7 +209,7 @@ impl Settings {
         }
         self.margin = self.margin.clamp(0, 400);
         self.watch_delay_seconds = self.watch_delay_seconds.clamp(1, 600);
-        self.group_gap = self.group_gap.min(5);
+        self.group_gap = self.group_gap.min(3);
         self.ui_scale = if self.ui_scale.is_finite() { self.ui_scale.clamp(0.8, 1.6) } else { 1.0 };
         self.extension_colors =
             std::mem::take(&mut self.extension_colors).into_iter().map(|(k, v)| (normalize_extension(&k), v)).filter(|(k, _)| !k.is_empty()).collect();
@@ -249,6 +249,12 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn example_file_matches_defaults() {
+        let example: serde_json::Value = serde_json::from_str(include_str!("../docs/settings.example.json")).unwrap();
+        assert_eq!(example, serde_json::to_value(Settings::default()).unwrap());
+    }
 
     #[test]
     fn defaults_match_v1() {
