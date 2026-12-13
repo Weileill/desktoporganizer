@@ -1,12 +1,19 @@
 name: Release
 
-# Push a tag like v1.2.3 to build, test and publish a GitHub release.
+# Push a tag like v1.2.3 (matching the version in Cargo.toml) to build, test and publish a release.
+#
+# Code signing is optional and switches on by itself once these are configured
+# (Settings > Secrets and variables > Actions); see docs/code-signing.md:
+#   variables: AZURE_SIGNING_ENDPOINT, AZURE_SIGNING_ACCOUNT, AZURE_CERT_PROFILE
+#   secrets:   AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET
 on:
   push:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: write      # create the release, update the Scoop manifest
+  id-token: write      # build provenance attestation
+  attestations: write
 
 jobs:
   release:
@@ -14,34 +21,95 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: 10.0.x
+      - name: Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
 
-      - name: Build
+      - name: Check version
         shell: pwsh
         run: |
-          $version = "${{ github.ref_name }}".TrimStart('v')
-          dotnet build DesktopOrganizer.sln -c Release -p:Version=$version
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ($tag -ne $version) { throw "Tag v$tag does not match Cargo.toml version $version." }
 
       - name: Test
-        run: dotnet test DesktopOrganizer.sln -c Release --no-build
+        run: cargo test --locked --release
+
+      - name: Build
+        run: cargo build --locked --release
+
+      - name: Sign (optional)
+        if: ${{ vars.AZURE_SIGNING_ACCOUNT != '' }}
+        uses: azure/artifact-signing-action@v2
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_CERT_PROFILE }}
+          files-folder: target/release
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
 
       - name: Package
         shell: pwsh
         run: |
-          $out = "src/DesktopOrganizer/bin/Release/net48"
+          $tag = "${{ github.ref_name }}"
           New-Item -ItemType Directory -Force dist/DesktopOrganizer | Out-Null
-          Copy-Item "$out/DesktopOrganizer.exe", "$out/DesktopOrganizer.exe.config", README.md, README.en.md, LICENSE dist/DesktopOrganizer
-          Compress-Archive -Path dist/DesktopOrganizer/* -DestinationPath "dist/DesktopOrganizer-${{ github.ref_name }}.zip"
-          Copy-Item "$out/DesktopOrganizer.exe" dist/DesktopOrganizer.exe
-          Get-FileHash dist/*.zip, dist/*.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content dist/SHA256SUMS.txt
+          Copy-Item target/release/DesktopOrganizer.exe, README.md, README.en.md, LICENSE dist/DesktopOrganizer
+          Compress-Archive -Path dist/DesktopOrganizer/* -DestinationPath "dist/DesktopOrganizer-$tag.zip"
+          Copy-Item target/release/DesktopOrganizer.exe dist/DesktopOrganizer.exe
+          Remove-Item dist/DesktopOrganizer -Recurse
+          Get-FileHash dist/*.zip, dist/*.exe -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
+            Set-Content -Encoding ascii dist/SHA256SUMS.txt
+          Get-Content dist/SHA256SUMS.txt
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: |
+            dist/DesktopOrganizer.exe
+            dist/DesktopOrganizer-${{ github.ref_name }}.zip
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $notes = "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md).`n`nDownload **DesktopOrganizer.exe** and run it (Windows 10/11, no installation needed), or use the zip."
+          $tag = "${{ github.ref_name }}"
+          $repo = "${{ github.repository }}"
+          $notes = @"
+          See [CHANGELOG.md](https://github.com/$repo/blob/main/CHANGELOG.md).
+
+          **Install:** run ``irm https://raw.githubusercontent.com/$repo/main/install.ps1 | iex`` in PowerShell, or download **DesktopOrganizer.exe** and run it (Windows 10/11, no installation needed).
+
+          **Verify:** compare the SHA-256 with ``SHA256SUMS.txt``, or check the build provenance with ``gh attestation verify DesktopOrganizer.exe --repo $repo``.
+          "@
           $files = (Get-ChildItem dist -File).FullName  # pwsh does not expand globs for native commands
-          gh release create "${{ github.ref_name }}" @files --title "${{ github.ref_name }}" --notes $notes
+          gh release create $tag @files --title $tag --notes $notes
+
+      - name: Update Scoop manifest
+        continue-on-error: true  # e.g. if main is protected; the release itself is already published
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag.TrimStart('v')
+          $hash = (Get-FileHash "dist/DesktopOrganizer-$tag.zip" -Algorithm SHA256).Hash.ToLower()
+          git fetch origin main
+          git checkout -B main origin/main
+          $path = 'bucket/desktop-organizer.json'
+          $manifest = Get-Content $path -Raw | ConvertFrom-Json
+          $manifest.version = $version
+          $manifest.url = "https://github.com/${{ github.repository }}/releases/download/$tag/DesktopOrganizer-$tag.zip"
+          $manifest.hash = $hash
+          [IO.File]::WriteAllText((Resolve-Path $path), ($manifest | ConvertTo-Json -Depth 10) + "`n", (New-Object Text.UTF8Encoding $false))
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add $path
+          git commit -m "Scoop: update to $version"
+          git push origin main

@@ -18,7 +18,8 @@
         ".url",
         ".appref-ms",
         ".website"
-      ]
+      ],
+      "color": "#EF4444"
     },
     {
       "name": "Documents",
@@ -41,7 +42,8 @@
         ".pages",
         ".numbers",
         ".key"
-      ]
+      ],
+      "color": "#8B5CF6"
     },
     {
       "name": "Images",
@@ -60,7 +62,8 @@
         ".raw",
         ".psd",
         ".ai"
-      ]
+      ],
+      "color": "#10B981"
     },
     {
       "name": "Videos",
@@ -73,7 +76,8 @@
         ".flv",
         ".webm",
         ".m4v"
-      ]
+      ],
+      "color": "#F97316"
     },
     {
       "name": "Audio",
@@ -85,7 +89,8 @@
         ".ogg",
         ".m4a",
         ".wma"
-      ]
+      ],
+      "color": "#EC4899"
     },
     {
       "name": "Archives",
@@ -98,7 +103,8 @@
         ".bz2",
         ".xz",
         ".iso"
-      ]
+      ],
+      "color": "#14B8A6"
     },
     {
       "name": "Code",
@@ -125,7 +131,8 @@
         ".sh",
         ".sql",
         ".ipynb"
-      ]
+      ],
+      "color": "#0EA5E9"
     },
     {
       "name": "Programs",
@@ -134,7 +141,18 @@
         ".msi",
         ".msix",
         ".appx"
-      ]
+      ],
+      "color": "#84CC16"
     }
-  ]
+  ],
+  "groupGap": 0,
+  "theme": "System",
+  "accentColor": "#2563EB",
+  "uiScale": 1.0,
+  "previewColorBy": "Extension",
+  "previewLabels": true,
+  "systemColor": "#64748B",
+  "folderColor": "#EAB308",
+  "otherColor": "#94A3B8",
+  "extensionColors": {}
 }

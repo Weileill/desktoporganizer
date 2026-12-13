@@ -14,20 +14,26 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: 10.0.x
+      - name: Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup component add rustfmt clippy
 
-      - name: Build
-        run: dotnet build DesktopOrganizer.sln -c Release
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Lint
+        run: cargo clippy --locked --release --all-targets -- -D warnings
 
       - name: Test
-        run: dotnet test DesktopOrganizer.sln -c Release --no-build --logger "console;verbosity=normal"
+        run: cargo test --locked --release
+
+      - name: Build
+        run: cargo build --locked --release
 
       - name: Upload build
         uses: actions/upload-artifact@v6
         with:
           name: DesktopOrganizer
-          path: |
-            src/DesktopOrganizer/bin/Release/net48/DesktopOrganizer.exe
-            src/DesktopOrganizer/bin/Release/net48/DesktopOrganizer.exe.config
+          path: target/release/DesktopOrganizer.exe

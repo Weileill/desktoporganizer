@@ -1,4 +1,4 @@
-"""Regenerates src/DesktopOrganizer/app.ico. Requires Pillow: pip install pillow"""
+"""Regenerates res/app.ico. Requires Pillow: pip install pillow"""
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -24,6 +24,6 @@ for row in range(3):
               fill=(255, 255, 255, 255))
     d.polygon([(x + tile - 14, y), (x + tile - 14, y + 14), (x + tile, y + 14)], fill=(191, 219, 254, 255))
 
-out = Path(__file__).resolve().parent.parent / "src" / "DesktopOrganizer" / "app.ico"
+out = Path(__file__).resolve().parent.parent / "res" / "app.ico"
 img.save(out, sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
 print("wrote", out)

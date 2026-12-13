@@ -20,7 +20,10 @@ $installDir = Join-Path $env:LOCALAPPDATA 'Programs\DesktopOrganizer'
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Desktop Organizer.lnk'
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
-Get-Process DesktopOrganizer -ErrorAction SilentlyContinue | Stop-Process -Force
+# Stop only the copy installed here (the exe cannot be replaced while it runs).
+Get-Process DesktopOrganizer -ErrorAction SilentlyContinue |
+    Where-Object { $_.Path -and $_.Path.StartsWith($installDir, [StringComparison]::OrdinalIgnoreCase) } |
+    Stop-Process -Force
 
 if ($Uninstall) {
     Remove-Item $installDir -Recurse -Force -ErrorAction SilentlyContinue
@@ -40,7 +43,21 @@ $zip = Join-Path ([IO.Path]::GetTempPath()) $asset.name
 Write-Host "Downloading $($asset.name) ..."
 Invoke-WebRequest $asset.browser_download_url -OutFile $zip -UseBasicParsing
 
+# Check the download against the checksums published with the release.
+$sums = $release.assets | Where-Object { $_.name -eq 'SHA256SUMS.txt' } | Select-Object -First 1
+if ($sums) {
+    $expected = ((Invoke-WebRequest $sums.browser_download_url -UseBasicParsing).Content -split "`n" |
+        Where-Object { $_ -match [regex]::Escape($asset.name) } | Select-Object -First 1) -replace '\s.*$', ''
+    $actual = (Get-FileHash $zip -Algorithm SHA256).Hash
+    if (-not $expected -or $actual -ne $expected.Trim()) {
+        Remove-Item $zip
+        throw "Checksum mismatch for $($asset.name). The download may be corrupted; please try again."
+    }
+    Write-Host "Checksum OK ($($actual.ToLower()))"
+}
+
 New-Item -ItemType Directory -Force $installDir | Out-Null
+Get-ChildItem $installDir -Force | Remove-Item -Recurse -Force   # drop files of older versions
 Expand-Archive $zip -DestinationPath $installDir -Force
 Remove-Item $zip
 $exe = Join-Path $installDir 'DesktopOrganizer.exe'
@@ -55,4 +72,7 @@ $link.Save()
 
 Write-Host "Installed $($release.tag_name) to $installDir"
 Write-Host 'Start it from the Start menu: "Desktop Organizer".'
+if (Get-ItemProperty -Path $runKey -Name DesktopOrganizer -ErrorAction SilentlyContinue) {
+    Start-Process $exe -ArgumentList '--tray'   # it was set to start with Windows; keep it running
+}
 Start-Process $exe
