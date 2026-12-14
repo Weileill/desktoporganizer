@@ -1,22 +1,22 @@
 {
-    "version": "1.0.0",
-    "description": "Arranges Windows desktop icons into a tidy, configurable layout.",
-    "homepage": "https://github.com/Weileill/desktoporganizer",
-    "license": "MIT",
-    "url": "https://github.com/Weileill/desktoporganizer/releases/download/v1.0.0/DesktopOrganizer-v1.0.0.zip",
-    "hash": "b75191e9c699a59da4464c50a97063b6d7d6c7bb7fac4f398593ded16880d6f7",
-    "bin": "DesktopOrganizer.exe",
-    "shortcuts": [
-        [
-            "DesktopOrganizer.exe",
-            "Desktop Organizer"
-        ]
-    ],
-    "checkver": "github",
-    "autoupdate": {
-        "url": "https://github.com/Weileill/desktoporganizer/releases/download/v$version/DesktopOrganizer-v$version.zip",
-        "hash": {
-            "url": "$baseurl/SHA256SUMS.txt"
-        }
+  "version": "2.0.0",
+  "description": "Arranges Windows desktop icons into a tidy, configurable layout.",
+  "homepage": "https://github.com/Weileill/desktoporganizer",
+  "license": "MIT",
+  "url": "https://github.com/Weileill/desktoporganizer/releases/download/v2.0.0/DesktopOrganizer-v2.0.0.zip",
+  "hash": "a5b63f7ea50c3f0643874a665662c8597a4355a47335008e1495b24b7c93243f",
+  "bin": "DesktopOrganizer.exe",
+  "shortcuts": [
+    [
+      "DesktopOrganizer.exe",
+      "Desktop Organizer"
+    ]
+  ],
+  "checkver": "github",
+  "autoupdate": {
+    "url": "https://github.com/Weileill/desktoporganizer/releases/download/v$version/DesktopOrganizer-v$version.zip",
+    "hash": {
+      "url": "$baseurl/SHA256SUMS.txt"
     }
+  }
 }
