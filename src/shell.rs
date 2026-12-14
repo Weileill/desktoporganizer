@@ -8,7 +8,7 @@ use windows::Win32::Graphics::Gdi::ScreenToClient;
 use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance, CoTaskMemFree, IServiceProvider};
 use windows::Win32::System::SystemServices::{SFGAO_FILESYSTEM, SFGAO_FLAGS};
 use windows::Win32::System::Variant::VARIANT;
-use windows::Win32::UI::Controls::LVM_GETEDITCONTROL;
+use windows::Win32::UI::Controls::{LVA_SNAPTOGRID, LVM_ARRANGE, LVM_GETEDITCONTROL};
 use windows::Win32::UI::Shell::Common::{ITEMIDLIST, STRRET};
 use windows::Win32::UI::Shell::{
     CSIDL_DESKTOP, FWF_AUTOARRANGE, FWF_SNAPTOGRID, IFolderView2, IShellBrowser, IShellFolder, IShellWindows, SHGDN_FORPARSING, SHGDN_INFOLDER, SHGDN_NORMAL,
@@ -84,6 +84,12 @@ impl DesktopView {
     pub fn set_flag(&self, flag: u32, on: bool) -> Result<(), String> {
         // SAFETY: simple setter.
         unsafe { self.view.SetCurrentFolderFlags(flag, if on { flag } else { 0 }) }.map_err(err)
+    }
+
+    /// Moves every icon onto Explorer's grid now, as Explorer would on its next refresh.
+    pub fn snap_icons(&self) {
+        // SAFETY: LVM_ARRANGE takes a flag value and no pointers.
+        unsafe { SendMessageW(self.list_view, LVM_ARRANGE, Some(WPARAM(LVA_SNAPTOGRID as usize)), Some(LPARAM(0))) };
     }
 
     /// True while an in-place rename box is open on the desktop.

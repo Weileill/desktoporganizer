@@ -163,16 +163,31 @@ pub fn natural_compare(a: &str, b: &str) -> Ordering {
 /// gaps, then without per-group column breaks, then as one sequence from the left; anything that still
 /// does not fit overflows past the right edge.
 ///
-/// With `snap_to_grid`, Explorer will move each icon up to half a cell onto its own grid, so half a cell
-/// is kept free at the right and bottom edges. Positions at least one cell apart never snap onto the
-/// same grid point, so icons still cannot overlap.
+/// With `snap_to_grid` ("align icons to grid"), Explorer divides the desktop into whole cells and moves
+/// each icon onto the nearest one. Icons are then planned at cell corners of the cells that lie entirely
+/// inside the work area (the margin is rounded to whole cells), so every row and column Explorer offers is
+/// used and snapping keeps each icon in its planned cell.
 pub fn plan(groups: Vec<Group>, area: Rect, cell: (i32, i32), settings: &Settings, snap_to_grid: bool) -> Plan {
     let (cw, ch) = (cell.0.max(1), cell.1.max(1));
-    let margin = settings.margin;
-    let usable = if snap_to_grid { Rect::new(area.x, area.y, area.w - cw / 2, area.h - ch / 2) } else { area };
-    let columns = ((usable.w - 2 * margin) / cw).max(1);
-    let rows = ((usable.h - 2 * margin) / ch).max(1);
+    let margin = settings.margin.max(0);
+    // Leftmost x, topmost y and the number of columns and rows available.
+    let (x0, y0, columns, rows) = if snap_to_grid {
+        let (mx, my) = ((margin + cw / 2) / cw, (margin + ch / 2) / ch);
+        let (first_col, first_row) = (div_ceil(area.x, cw) + mx, div_ceil(area.y, ch) + my);
+        let (end_col, end_row) = ((area.right()).div_euclid(cw) - mx, (area.y + area.h).div_euclid(ch) - my);
+        (first_col * cw, first_row * ch, end_col - first_col, end_row - first_row)
+    } else {
+        (area.x + margin, area.y + margin, (area.w - 2 * margin) / cw, (area.h - 2 * margin) / ch)
+    };
+    let (columns, rows) = (columns.max(1), rows.max(1));
     let mut plan = Plan { groups, area, cell: (cw, ch), columns, rows, ..Default::default() };
+    let place = |plan: &mut Plan, placements: Vec<Placement>, from_right: bool| {
+        for mut p in placements {
+            let column = if from_right { columns - 1 - p.column } else { p.column };
+            p.position = Point::new(x0 + column * cw, y0 + p.row * ch);
+            plan.placements.push(p);
+        }
+    };
 
     let left: Vec<usize> = (0..plan.groups.len()).filter(|&g| plan.groups[g].side == Side::Left).collect();
     let right: Vec<usize> = (0..plan.groups.len()).filter(|&g| plan.groups[g].side == Side::Right).collect();
@@ -191,8 +206,8 @@ pub fn plan(groups: Vec<Group>, area: Rect, cell: (i32, i32), settings: &Setting
         let (r, rc) = flow(&plan.groups, &right, rows, breaks, gap);
         if lc + rc <= columns {
             plan.compacted = breaks != settings.new_column_per_group || gap != wanted_gap;
-            emit(&mut plan, l, |c| usable.x + margin + c * cw, margin);
-            emit(&mut plan, r, |c| usable.right() - margin - (c + 1) * cw, margin);
+            place(&mut plan, l, false);
+            place(&mut plan, r, true);
             return plan;
         }
     }
@@ -201,8 +216,12 @@ pub fn plan(groups: Vec<Group>, area: Rect, cell: (i32, i32), settings: &Setting
     let (single, used) = flow(&plan.groups, &all, rows, false, 0);
     plan.compacted = true;
     plan.overflow = used > columns;
-    emit(&mut plan, single, |c| usable.x + margin + c * cw, margin);
+    place(&mut plan, single, false);
     plan
+}
+
+fn div_ceil(a: i32, b: i32) -> i32 {
+    -(-a).div_euclid(b)
 }
 
 /// Column/row slots for the given groups, plus the number of columns used.
@@ -234,13 +253,6 @@ fn flow(groups: &[Group], order: &[usize], rows: i32, breaks: bool, gap: i32) ->
         col + 1
     };
     (out, used)
-}
-
-fn emit(plan: &mut Plan, placements: Vec<Placement>, column_x: impl Fn(i32) -> i32, margin: i32) {
-    for mut p in placements {
-        p.position = Point::new(column_x(p.column), plan.area.y + margin + p.row * plan.cell.1);
-        plan.placements.push(p);
-    }
 }
 
 #[cfg(test)]
@@ -429,13 +441,33 @@ mod tests {
     }
 
     #[test]
-    fn snap_to_grid_keeps_half_a_cell_free() {
+    fn align_to_grid_uses_every_whole_cell() {
+        // 758 x 408 holds 10 x 4 whole 75 x 100 cells.
         let s = Settings { group_files_by_category: false, ..Default::default() };
-        let items: Vec<_> = (0..3).map(|i| file(&format!("f{i}.txt"))).collect();
+        let items: Vec<_> = (0..10).map(|i| file(&format!("f{i}.txt"))).collect();
         let p = plan(build_groups(&items, &s), AREA, CELL, &s, true);
+        assert_eq!((p.columns, p.rows), (10, 4));
+        assert!(p.placements.iter().all(|x| x.position.x % CELL.0 == 0 && x.position.y % CELL.1 == 0));
+        assert_eq!(p.placements[3].position.y, 3 * CELL.1);
+        // Files go to the right edge: the last whole column.
+        assert_eq!(p.placements[0].position.x, 9 * CELL.0);
+    }
+
+    #[test]
+    fn align_to_grid_rounds_the_margin_to_cells() {
+        let s = Settings { margin: 60, ..Default::default() };
+        let p = plan(build_groups(&[folder("A")], &s), AREA, CELL, &s, true);
+        assert_eq!((p.columns, p.rows), (8, 2));
+        assert_eq!(p.placements[0].position, Point::new(CELL.0, CELL.1));
+    }
+
+    #[test]
+    fn align_to_grid_skips_cells_cut_by_the_monitor_edge() {
+        // A second monitor starting at x = 1920 (25.6 cells) and below a 40 px top taskbar.
+        let s = Settings::default();
+        let p = plan(build_groups(&[folder("A")], &s), Rect::new(1920, 40, 758, 408), CELL, &s, true);
+        assert_eq!(p.placements[0].position, Point::new(26 * CELL.0, CELL.1));
         assert_eq!((p.columns, p.rows), (9, 3));
-        assert!(p.placements.iter().all(|x| x.position.x + CELL.0 / 2 + CELL.0 <= AREA.right()));
-        assert!(p.placements.iter().all(|x| x.position.y + CELL.1 / 2 + CELL.1 <= AREA.y + AREA.h));
     }
 
     #[test]

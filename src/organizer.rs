@@ -87,6 +87,9 @@ pub fn arrange(settings: &Settings, save_backup: bool) -> Result<ArrangeResult, 
 
     let wanted = plan.positions();
     let moved = view.set_positions(&wanted)?;
+    if state.snap_to_grid() {
+        view.snap_icons();
+    }
     let misplaced = count_misplaced(&view.read_items(), &wanted, plan.cell);
     Ok(ArrangeResult { plan, moved, misplaced, auto_arrange_turned_off, backup })
 }

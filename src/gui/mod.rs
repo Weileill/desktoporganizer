@@ -406,14 +406,6 @@ impl App {
             ui.add_space(8.0);
             let plan = self.plan.clone();
             egui::ScrollArea::vertical().id_salt("legend").auto_shrink([false, true]).show(ui, |ui| {
-                ui.label(
-                    RichText::new(match self.s.preview_color_by {
-                        crate::settings::ColorBy::Extension => t("Colour by file type · click a colour to change it", "依副檔名上色 · 點色塊可更改"),
-                        crate::settings::ColorBy::Category => t("Colour by category · click a colour to change it", "依分類上色 · 點色塊可更改"),
-                    })
-                    .size(12.0)
-                    .color(tk.faint),
-                );
                 preview::legend(ui, &tk, &mut self.s, &plan);
             });
         });

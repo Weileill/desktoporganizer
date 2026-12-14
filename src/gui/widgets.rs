@@ -30,7 +30,6 @@ pub mod icon {
     pub const SUN: &str = "\u{E706}";
     pub const MOON: &str = "\u{E708}";
     pub const AUTO_THEME: &str = "\u{E793}";
-    pub const SHIELD: &str = "\u{EA18}";
     pub const WARNING: &str = "\u{E7BA}";
     pub const CHECK: &str = "\u{E73E}";
     pub const POWER: &str = "\u{E7E8}";

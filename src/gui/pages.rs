@@ -30,9 +30,8 @@ fn sort_label(k: SortKey) -> &'static str {
     }
 }
 
-fn header(ui: &mut Ui, tk: &Tokens, title: &str, subtitle: &str) {
+fn header(ui: &mut Ui, tk: &Tokens, title: &str) {
     ui.label(RichText::new(title).font(semibold(24.0)).color(tk.text));
-    ui.add(egui::Label::new(RichText::new(subtitle).color(tk.muted)).wrap());
     ui.add_space(14.0);
 }
 
@@ -88,33 +87,16 @@ impl App {
     fn layout_page(&mut self, ui: &mut Ui) {
         let tk = self.tokens;
         let s = &mut self.s;
-        header(
-            ui,
-            &tk,
-            t("Layout", "排列方式"),
-            t("Choose where things go and in which order. The preview updates as you change settings.", "設定各類圖示的位置與順序。右側預覽會即時更新。"),
-        );
+        header(ui, &tk, t("Layout", "排列方式"));
 
         card(ui, &tk, Some((icon::SIDES, t("Sides", "左右位置"))), |ui| {
-            row(
-                ui,
-                &tk,
-                t("Folders", "資料夾"),
-                Some(t("System icons such as Recycle Bin go with the folders.", "資源回收筒等系統圖示會和資料夾放在一起。")),
-                |ui| {
-                    segmented(ui, &tk, &mut s.folders_side, &side_options());
-                },
-            );
+            row(ui, &tk, t("Folders", "資料夾"), None, |ui| {
+                segmented(ui, &tk, &mut s.folders_side, &side_options());
+            });
             divider(ui, &tk);
-            row(
-                ui,
-                &tk,
-                t("Files", "檔案"),
-                Some(t("A category can override this under Categories.", "可在「檔案分類」中為個別分類指定位置。")),
-                |ui| {
-                    segmented(ui, &tk, &mut s.files_side, &side_options());
-                },
-            );
+            row(ui, &tk, t("Files", "檔案"), None, |ui| {
+                segmented(ui, &tk, &mut s.files_side, &side_options());
+            });
         });
         ui.add_space(12.0);
 
@@ -134,29 +116,17 @@ impl App {
         ui.add_space(12.0);
 
         card(ui, &tk, Some((icon::GROUP, t("Grouping", "分組"))), |ui| {
-            row(
-                ui,
-                &tk,
-                t("Group files by category", "依分類將檔案分組"),
-                Some(t("Shortcuts, documents, images… each form their own group.", "捷徑、文件、圖片等各自成為一組。")),
-                |ui| {
-                    switch(ui, &tk, &mut s.group_files_by_category);
-                },
-            );
+            row(ui, &tk, t("Group files by category", "依分類將檔案分組"), None, |ui| {
+                switch(ui, &tk, &mut s.group_files_by_category);
+            });
             divider(ui, &tk);
             row(ui, &tk, t("Start each group in a new column", "每個群組從新的一欄開始"), None, |ui| {
                 switch(ui, &tk, &mut s.new_column_per_group);
             });
             divider(ui, &tk);
-            row(
-                ui,
-                &tk,
-                t("Space between groups", "群組間距"),
-                Some(t("Empty columns left between groups.", "群組之間保留的空白欄數。")),
-                |ui| {
-                    ui.add_enabled(s.new_column_per_group, egui::Slider::new(&mut s.group_gap, 0..=3).suffix(t(" col", " 欄")));
-                },
-            );
+            row(ui, &tk, t("Space between groups", "群組間距"), None, |ui| {
+                ui.add_enabled(s.new_column_per_group, egui::Slider::new(&mut s.group_gap, 0..=3).suffix(t(" col", " 欄")));
+            });
         });
         ui.add_space(12.0);
 
@@ -176,7 +146,7 @@ impl App {
                 });
             });
             divider(ui, &tk);
-            row(ui, &tk, t("Margin", "邊距"), Some(t("Distance from the screen edges.", "與螢幕邊緣的距離。")), |ui| {
+            row(ui, &tk, t("Margin", "邊距"), None, |ui| {
                 ui.add(egui::Slider::new(&mut s.margin, 0..=64).suffix(" px"));
             });
         });
@@ -184,25 +154,14 @@ impl App {
 
     fn categories_page(&mut self, ui: &mut Ui) {
         let tk = self.tokens;
-        header(
-            ui,
-            &tk,
-            t("Categories", "檔案分類"),
-            t(
-                "Files are grouped by extension, in this order. If an extension is listed twice, the first category wins.",
-                "檔案依副檔名分組，並依此順序排列。若副檔名重複出現，以排在前面的分類為準。",
-            ),
-        );
+        header(ui, &tk, t("Categories", "檔案分類"));
 
         if !self.s.group_files_by_category {
             Frame::new().fill(theme::mix(tk.card, tk.warn, 0.10)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(12)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
                     ui.label(icon_text(icon::WARNING, 14.0).color(tk.warn));
-                    ui.label(
-                        RichText::new(t("Grouping by category is off; categories only set preview colours.", "目前未依分類分組；分類只會影響預覽顏色。"))
-                            .color(tk.text),
-                    );
+                    ui.label(RichText::new(t("Grouping by category is off.", "未依分類分組。")).color(tk.text));
                     if ui.button(t("Turn on", "開啟")).clicked() {
                         self.s.group_files_by_category = true;
                     }
@@ -318,9 +277,6 @@ impl App {
             ui.horizontal(|ui| {
                 widgets::color_swatch(ui, &mut self.s.other_color, other_fallback);
                 ui.label(RichText::new(group_name("Other")).font(semibold(14.5)).color(tk.text));
-                ui.label(
-                    RichText::new(t("Files that match no category. Always placed last.", "不屬於任何分類的檔案，永遠排在最後。")).size(12.5).color(tk.muted),
-                );
             });
         });
         ui.add_space(10.0);
@@ -344,7 +300,7 @@ impl App {
 
     fn appearance_page(&mut self, ui: &mut Ui) {
         let tk = self.tokens;
-        header(ui, &tk, t("Appearance", "外觀"), t("Make the window and the preview look the way you like.", "自訂視窗與預覽的外觀。"));
+        header(ui, &tk, t("Appearance", "外觀"));
         let s = &mut self.s;
 
         card(ui, &tk, Some((icon::COLOR, t("Window", "視窗"))), |ui| {
@@ -396,15 +352,9 @@ impl App {
         ui.add_space(12.0);
 
         card(ui, &tk, Some((icon::EYE, t("Preview", "預覽"))), |ui| {
-            row(
-                ui,
-                &tk,
-                t("Colour icons by", "圖示上色方式"),
-                Some(t("File type gives every extension its own shade of its category's colour.", "依副檔名時，每種副檔名都會有屬於其分類色系的獨特顏色。")),
-                |ui| {
-                    segmented(ui, &tk, &mut s.preview_color_by, &[(ColorBy::Extension, t("File type", "副檔名")), (ColorBy::Category, t("Category", "分類"))]);
-                },
-            );
+            row(ui, &tk, t("Colour icons by", "圖示上色方式"), None, |ui| {
+                segmented(ui, &tk, &mut s.preview_color_by, &[(ColorBy::Extension, t("File type", "副檔名")), (ColorBy::Category, t("Category", "分類"))]);
+            });
             divider(ui, &tk);
             row(ui, &tk, t("Show file type labels", "顯示副檔名標籤"), None, |ui| {
                 switch(ui, &tk, &mut s.preview_labels);
@@ -419,8 +369,7 @@ impl App {
             });
             divider(ui, &tk);
             let n = s.extension_colors.len();
-            let desc = format!("{n} {}", t("custom. Click a colour in the preview legend to change one.", "個自訂。點預覽下方圖例的色塊即可修改。"));
-            row(ui, &tk, t("File type colours", "副檔名顏色"), Some(&desc), |ui| {
+            row(ui, &tk, t("File type colours", "副檔名顏色"), None, |ui| {
                 if ui.add_enabled(n > 0, egui::Button::new(t("Reset all", "全部重設"))).clicked() {
                     s.extension_colors.clear();
                 }
@@ -430,24 +379,15 @@ impl App {
 
     fn automation_page(&mut self, ui: &mut Ui) {
         let tk = self.tokens;
-        header(ui, &tk, t("Automation", "自動化"), t("Keep the desktop tidy without thinking about it.", "讓桌面自動保持整齊。"));
+        header(ui, &tk, t("Automation", "自動化"));
         let tray = win::tray_running();
 
         card(ui, &tk, Some((icon::AUTOMATION, t("Automatic arranging", "自動整理"))), |ui| {
-            row(
-                ui,
-                &tk,
-                t("Re-arrange when files are added or removed", "新增或移除檔案時自動重新整理"),
-                Some(t(
-                    "Runs in the notification area and waits for the desktop to be quiet first. It also waits while you rename an icon.",
-                    "於通知區域執行，等桌面靜止後才整理；重新命名圖示時也會等待。",
-                )),
-                |ui| {
-                    if switch(ui, &tk, &mut self.s.watch_desktop) && self.s.watch_desktop {
-                        self.start_tray_after_save = true;
-                    }
-                },
-            );
+            row(ui, &tk, t("Re-arrange when files are added or removed", "新增或移除檔案時自動重新整理"), None, |ui| {
+                if switch(ui, &tk, &mut self.s.watch_desktop) && self.s.watch_desktop {
+                    self.start_tray_after_save = true;
+                }
+            });
             divider(ui, &tk);
             row(ui, &tk, t("Wait before arranging", "整理前等待"), None, |ui| {
                 ui.add_enabled(self.s.watch_desktop, egui::Slider::new(&mut self.s.watch_delay_seconds, 1..=60).suffix(t(" s", " 秒")));
@@ -456,24 +396,18 @@ impl App {
         ui.add_space(12.0);
 
         card(ui, &tk, Some((icon::POWER, t("Background", "背景執行"))), |ui| {
-            row(
-                ui,
-                &tk,
-                t("Start with Windows", "開機時啟動"),
-                Some(t("Starts in the notification area when you sign in.", "登入時於通知區域啟動。")),
-                |ui| {
-                    let mut on = self.startup;
-                    if switch(ui, &tk, &mut on) {
-                        match win::set_startup(on) {
-                            Ok(()) => self.startup = on,
-                            Err(e) => {
-                                self.toast =
-                                    Some(super::Toast { text: e, kind: ToastKind::Error, until: std::time::Instant::now() + std::time::Duration::from_secs(8) })
-                            }
+            row(ui, &tk, t("Start with Windows", "開機時啟動"), None, |ui| {
+                let mut on = self.startup;
+                if switch(ui, &tk, &mut on) {
+                    match win::set_startup(on) {
+                        Ok(()) => self.startup = on,
+                        Err(e) => {
+                            self.toast =
+                                Some(super::Toast { text: e, kind: ToastKind::Error, until: std::time::Instant::now() + std::time::Duration::from_secs(8) })
                         }
                     }
-                },
-            );
+                }
+            });
             divider(ui, &tk);
             let status =
                 if tray { t("Running. Uses only a few MB of memory.", "執行中，只佔用數 MB 記憶體。") } else { t("Not running.", "未執行。") };
@@ -493,15 +427,7 @@ impl App {
 
     fn backups_page(&mut self, ui: &mut Ui) {
         let tk = self.tokens;
-        header(
-            ui,
-            &tk,
-            t("Backups", "備份與還原"),
-            t(
-                "Icon positions are saved every time you arrange, so you can always go back. The newest 20 are kept.",
-                "每次整理前都會儲存圖示位置，隨時可以還原。最多保留最近 20 份。",
-            ),
-        );
+        header(ui, &tk, t("Backups", "備份與還原"));
         ui.horizontal(|ui| {
             if widgets::soft_button(ui, &tk, icon::UNDO, t("Undo last arrange", "復原上次整理")).clicked() {
                 self.undo();
@@ -532,7 +458,7 @@ impl App {
 
         if entries.is_empty() {
             card(ui, &tk, None, |ui| {
-                ui.label(RichText::new(t("No backups yet. One is made each time you arrange.", "尚無備份。每次整理時都會建立一份。")).color(tk.muted));
+                ui.label(RichText::new(t("No backups yet.", "尚無備份。")).color(tk.muted));
             });
             return;
         }
@@ -587,7 +513,7 @@ impl App {
 
     fn about_page(&mut self, ui: &mut Ui) {
         let tk = self.tokens;
-        header(ui, &tk, t("About", "關於"), t("Free and open source under the MIT license.", "以 MIT 授權免費開源。"));
+        header(ui, &tk, t("About", "關於"));
 
         card(ui, &tk, None, |ui| {
             ui.horizontal(|ui| {
@@ -600,17 +526,6 @@ impl App {
                 });
             });
             ui.add_space(6.0);
-            ui.add(
-                egui::Label::new(
-                    RichText::new(t(
-                        "Arranges your Windows desktop icons: folders on one side, files on the other, grouped and sorted the way you like.",
-                        "自動整理 Windows 桌面圖示：資料夾一側、檔案一側，依你喜歡的方式分組與排序。",
-                    ))
-                    .color(tk.text),
-                )
-                .wrap(),
-            );
-            ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 ui.hyperlink_to(t("Project page", "專案頁面"), REPO);
                 ui.label("·");
@@ -618,21 +533,6 @@ impl App {
                 ui.label("·");
                 ui.hyperlink_to(t("Report a problem", "回報問題"), format!("{REPO}/issues"));
             });
-        });
-        ui.add_space(12.0);
-
-        card(ui, &tk, Some((icon::SHIELD, t("\"Windows protected your PC\"", "「Windows 已保護您的電腦」"))), |ui| {
-            ui.add(
-                egui::Label::new(
-                    RichText::new(t(
-                        "Windows SmartScreen shows this for new apps that don't yet have a download history, not because anything harmful was found. You can check that your copy is genuine by comparing its SHA-256 with SHA256SUMS.txt on the release page, or install with the PowerShell script, which avoids the prompt.",
-                        "Windows SmartScreen 會對尚未累積下載紀錄的新程式顯示此提示，並不代表偵測到惡意內容。你可以比對發行頁面上 SHA256SUMS.txt 的 SHA-256 確認檔案為正版，或改用 PowerShell 安裝指令碼，就不會出現此提示。",
-                    ))
-                    .color(tk.text),
-                )
-                .wrap(),
-            );
-            ui.hyperlink_to(t("Read more", "了解更多"), format!("{REPO}/blob/main/docs/code-signing.md"));
         });
         ui.add_space(12.0);
 

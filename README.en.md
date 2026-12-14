@@ -148,7 +148,7 @@ If the settings file has a syntax error, the app does not overwrite it; the wind
 ## Good to know
 
 - **"Auto arrange icons" is turned off** while arranging, because Windows ignores custom positions when it is on. Undo restores that setting too.
-- **"Align icons to grid"**: when on, Explorer nudges icons a few pixels onto its own grid. That is expected; half a cell is kept free at the right and bottom edges so nothing is pushed off-screen.
+- **"Align icons to grid"**: when on, icons are placed straight onto Explorer's grid, using every row and column it has; the margin is then rounded to whole cells.
 - **Too many icons**: if they don't fit on one screen, the gaps and the new-column-per-group rule are dropped first; if it still doesn't fit, the preview says so in red. Hold Ctrl and scroll on the desktop to make icons smaller.
 - **Multiple monitors**: you can choose the monitor, but this has only been tested with a single monitor so far. Reports are welcome.
 - Run it with **normal rights** (not "Run as administrator"), otherwise it cannot reach your desktop.

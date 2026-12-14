@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- With "Align icons to grid" on, the bottom row (and sometimes the right column) of the screen was left
+  empty. Icons are now placed on Explorer's own grid and snapped immediately, so every row and column is used.
+
+### Changed
+
+- Removed explanatory text from the settings window.
+
 ## [2.0.0] - 2026-12-14
 
 Rewritten in Rust. Settings files, backups, the command line and the start-with-Windows entry from 1.x keep
