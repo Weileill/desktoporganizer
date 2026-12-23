@@ -1,10 +1,10 @@
 {
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Arranges Windows desktop icons into a tidy, configurable layout.",
   "homepage": "https://github.com/Weileill/desktoporganizer",
   "license": "MIT",
-  "url": "https://github.com/Weileill/desktoporganizer/releases/download/v2.0.0/DesktopOrganizer-v2.0.0.zip",
-  "hash": "a5b63f7ea50c3f0643874a665662c8597a4355a47335008e1495b24b7c93243f",
+  "url": "https://github.com/Weileill/desktoporganizer/releases/download/v2.0.1/DesktopOrganizer-v2.0.1.zip",
+  "hash": "77f47a4bde2c2441069d7c6203cb74f3e23fcb7c91b61f3fd6ae52d9fb541601",
   "bin": "DesktopOrganizer.exe",
   "shortcuts": [
     [
